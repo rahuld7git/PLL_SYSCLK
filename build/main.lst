@@ -1,4 +1,4 @@
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 1
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 1
 
 
    1              		.cpu cortex-m4
@@ -27,7 +27,7 @@ ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 1
   24              		.thumb
   25              		.thumb_func
   27              	Error_handler:
-  28              	.LFB139:
+  28              	.LFB140:
    1:Core/Src/main.c **** // main.c
    2:Core/Src/main.c **** 
    3:Core/Src/main.c **** #include "stm32f4xx_hal.h"
@@ -36,735 +36,933 @@ ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 1
    6:Core/Src/main.c **** #include <stdbool.h>
    7:Core/Src/main.c **** #include <stdio.h>
    8:Core/Src/main.c **** 
-   9:Core/Src/main.c **** #define HSE_VALUE 8000000U
-  10:Core/Src/main.c **** 
-  11:Core/Src/main.c **** 
-  12:Core/Src/main.c **** void UART2_Init(void);
-  13:Core/Src/main.c **** void Error_handler(void);
+   9:Core/Src/main.c **** void UART2_Init(void);
+  10:Core/Src/main.c **** void Error_handler(void);
+  11:Core/Src/main.c **** void SystemClock_Config(uint8_t clock_freq);
+  12:Core/Src/main.c **** 
+  13:Core/Src/main.c **** uint8_t convert_to_upper(uint8_t data);
   14:Core/Src/main.c **** 
-  15:Core/Src/main.c **** uint8_t convert_to_upper(uint8_t data);
-  16:Core/Src/main.c **** 
-  17:Core/Src/main.c **** 
-  18:Core/Src/main.c **** UART_HandleTypeDef huart2;
-  19:Core/Src/main.c **** 
-  20:Core/Src/main.c **** char *user_data = "The application is running\r\n";
+  15:Core/Src/main.c **** typedef enum
+  16:Core/Src/main.c **** {
+  17:Core/Src/main.c **** 	SYS_CLOCK_FREQ_50_MHZ = 0,
+  18:Core/Src/main.c **** 	SYS_CLOCK_FREQ_84_MHZ,
+  19:Core/Src/main.c **** 	SYS_CLOCK_FREQ_120_MHZ
+  20:Core/Src/main.c **** } system_clock_freq_t;
   21:Core/Src/main.c **** 
-  22:Core/Src/main.c **** uint8_t data_buffer[100];
-  23:Core/Src/main.c **** uint32_t count = 0;
-  24:Core/Src/main.c **** uint8_t recv_data;
-  25:Core/Src/main.c **** char msg[100];
-  26:Core/Src/main.c **** 
-  27:Core/Src/main.c **** bool reception_complete = false;
-  28:Core/Src/main.c **** 
-  29:Core/Src/main.c **** int main(void)
-  30:Core/Src/main.c **** {
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 2
+  22:Core/Src/main.c **** UART_HandleTypeDef huart2;
+  23:Core/Src/main.c **** 
+  24:Core/Src/main.c **** char *user_data = "The application is running\r\n";
+  25:Core/Src/main.c **** 
+  26:Core/Src/main.c **** uint8_t data_buffer[100];
+  27:Core/Src/main.c **** uint32_t count = 0;
+  28:Core/Src/main.c **** uint8_t recv_data;
+  29:Core/Src/main.c **** char msg[100];
+  30:Core/Src/main.c **** 
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 2
 
 
-  31:Core/Src/main.c **** 	HAL_Init();
-  32:Core/Src/main.c **** 	UART2_Init();
-  33:Core/Src/main.c **** 
-  34:Core/Src/main.c **** 	RCC_OscInitTypeDef osc_init = {0};
-  35:Core/Src/main.c **** 	RCC_ClkInitTypeDef clk_init = {0};
-  36:Core/Src/main.c **** 
-  37:Core/Src/main.c **** 	osc_init.OscillatorType = RCC_OSCILLATORTYPE_HSE;
-  38:Core/Src/main.c **** 	osc_init.HSEState = RCC_CR_HSEON;
-  39:Core/Src/main.c **** 	// osc_init.HSIState = RCC_HSI_OFF;
+  31:Core/Src/main.c **** uint8_t F_Latency = 0;
+  32:Core/Src/main.c **** 
+  33:Core/Src/main.c **** bool reception_complete = false;
+  34:Core/Src/main.c **** 
+  35:Core/Src/main.c **** int main(void)
+  36:Core/Src/main.c **** {
+  37:Core/Src/main.c **** 	HAL_Init();
+  38:Core/Src/main.c **** 	SystemClock_Config(SYS_CLOCK_FREQ_120_MHZ);
+  39:Core/Src/main.c **** 	UART2_Init();
   40:Core/Src/main.c **** 
-  41:Core/Src/main.c **** 	if (HAL_OK != HAL_RCC_OscConfig(&osc_init))
-  42:Core/Src/main.c **** 	{
-  43:Core/Src/main.c **** 		Error_handler();
-  44:Core/Src/main.c **** 	}
-  45:Core/Src/main.c **** 
-  46:Core/Src/main.c **** 	clk_init.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTY
-  47:Core/Src/main.c **** 	clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_HSE;
-  48:Core/Src/main.c **** 	clk_init.AHBCLKDivider = RCC_SYSCLK_DIV2;
-  49:Core/Src/main.c **** 	clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
-  50:Core/Src/main.c **** 	clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
+  41:Core/Src/main.c **** 	RCC_OscInitTypeDef osc_init = {0};
+  42:Core/Src/main.c **** 	RCC_ClkInitTypeDef clk_init = {0};
+  43:Core/Src/main.c **** 
+  44:Core/Src/main.c **** 	memset(msg,0,sizeof(msg));
+  45:Core/Src/main.c **** 	sprintf(msg, "SYSCLK : %luHz\r\n", HAL_RCC_GetSysClockFreq());
+  46:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+  47:Core/Src/main.c **** 
+  48:Core/Src/main.c **** 	memset(msg,0,sizeof(msg));
+  49:Core/Src/main.c **** 	sprintf(msg, "HCLK : %luHz\r\n", HAL_RCC_GetHCLKFreq());
+  50:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
   51:Core/Src/main.c **** 
-  52:Core/Src/main.c **** 	if (HAL_OK != HAL_RCC_ClockConfig(&clk_init, FLASH_ACR_LATENCY_0WS))
-  53:Core/Src/main.c **** 	{
-  54:Core/Src/main.c **** 		Error_handler();
-  55:Core/Src/main.c **** 	}
-  56:Core/Src/main.c **** 
-  57:Core/Src/main.c **** 	__HAL_RCC_HSI_DISABLE();
-  58:Core/Src/main.c **** 
-  59:Core/Src/main.c **** 	HAL_SYSTICK_Config(HAL_RCC_GetHCLKFreq()/1000);
-  60:Core/Src/main.c **** 	HAL_SYSTICK_CLKSourceConfig(SYSTICK_CLKSOURCE_HCLK);
-  61:Core/Src/main.c **** 	UART2_Init();
+  52:Core/Src/main.c **** 	memset(msg,0,sizeof(msg));
+  53:Core/Src/main.c **** 	sprintf(msg, "PCLK1 : %luHz\r\n", HAL_RCC_GetPCLK1Freq());
+  54:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
+  55:Core/Src/main.c **** 
+  56:Core/Src/main.c **** 	memset(msg,0,sizeof(msg));
+  57:Core/Src/main.c **** 	sprintf(msg, "PCLK2 : %luHz\r\n", HAL_RCC_GetPCLK2Freq());
+  58:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);  
+  59:Core/Src/main.c **** 
+  60:Core/Src/main.c **** 	return 0;
+  61:Core/Src/main.c **** }
   62:Core/Src/main.c **** 
-  63:Core/Src/main.c **** 	sprintf(msg, "UART alive\r\n");
-  64:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
-  65:Core/Src/main.c ****     HAL_Delay(1000);
-  66:Core/Src/main.c **** 
-  67:Core/Src/main.c **** 	memset(msg,0,sizeof(msg));
-  68:Core/Src/main.c **** 	sprintf(msg, "SYSCLK : %luHz\r\n", HAL_RCC_GetSysClockFreq());
-  69:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
-  70:Core/Src/main.c **** 
-  71:Core/Src/main.c **** 	memset(msg,0,sizeof(msg));
-  72:Core/Src/main.c **** 	sprintf(msg, "HCLK : %luHz\r\n", HAL_RCC_GetHCLKFreq());
-  73:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
-  74:Core/Src/main.c **** 
-  75:Core/Src/main.c **** 	memset(msg,0,sizeof(msg));
-  76:Core/Src/main.c **** 	sprintf(msg, "PCLK1 : %luHz\r\n", HAL_RCC_GetPCLK1Freq());
-  77:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
-  78:Core/Src/main.c **** 
-  79:Core/Src/main.c **** 	memset(msg,0,sizeof(msg));
-  80:Core/Src/main.c **** 	sprintf(msg, "PCLK2 : %luHz\r\n", HAL_RCC_GetPCLK2Freq());
-  81:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);  
-  82:Core/Src/main.c **** 
-  83:Core/Src/main.c **** 
-  84:Core/Src/main.c **** 	while(1) ;
-  85:Core/Src/main.c **** 	// uint8_t rcv_data;
-  86:Core/Src/main.c **** 	// uint8_t data_buffer[100];
-  87:Core/Src/main.c **** 	// uint32_t count = 0;
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 3
+  63:Core/Src/main.c **** void SystemClock_Config(uint8_t clock_freq)
+  64:Core/Src/main.c **** {
+  65:Core/Src/main.c **** 	RCC_OscInitTypeDef osc_init;
+  66:Core/Src/main.c **** 	RCC_ClkInitTypeDef clk_init;
+  67:Core/Src/main.c **** 
+  68:Core/Src/main.c **** 	osc_init.OscillatorType = RCC_OSCILLATORTYPE_HSI;
+  69:Core/Src/main.c **** 	osc_init.HSIState = RCC_HSI_ON;
+  70:Core/Src/main.c **** 	osc_init.HSICalibrationValue = 16;
+  71:Core/Src/main.c **** 	osc_init.PLL.PLLState = RCC_PLL_ON;
+  72:Core/Src/main.c **** 	osc_init.PLL.PLLSource = RCC_PLLSOURCE_HSI;
+  73:Core/Src/main.c **** 
+  74:Core/Src/main.c **** 	switch(clock_freq)
+  75:Core/Src/main.c **** 	{
+  76:Core/Src/main.c **** 		case SYS_CLOCK_FREQ_50_MHZ:
+  77:Core/Src/main.c **** 			osc_init.PLL.PLLM = 16;
+  78:Core/Src/main.c **** 			osc_init.PLL.PLLN = 100;
+  79:Core/Src/main.c **** 			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+  80:Core/Src/main.c **** 
+  81:Core/Src/main.c **** 			clk_init.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCK
+  82:Core/Src/main.c **** 			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+  83:Core/Src/main.c **** 			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+  84:Core/Src/main.c **** 			clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
+  85:Core/Src/main.c **** 			clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
+  86:Core/Src/main.c **** 
+  87:Core/Src/main.c **** 			F_Latency = FLASH_ACR_LATENCY_1WS;
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 3
 
 
-  88:Core/Src/main.c **** 
-  89:Core/Src/main.c **** 	// while(1)
-  90:Core/Src/main.c **** 	// {
-  91:Core/Src/main.c **** 	//     HAL_UART_Receive(&huart2, &rcv_data, 1, HAL_MAX_DELAY);
-  92:Core/Src/main.c **** 
-  93:Core/Src/main.c **** 	//     if ((rcv_data != '\r') && (rcv_data != '\n'))
-  94:Core/Src/main.c **** 	//     {
-  95:Core/Src/main.c **** 	//         if (count < sizeof(data_buffer) - 1U)
-  96:Core/Src/main.c **** 	//         {
-  97:Core/Src/main.c **** 	//             data_buffer[count++] = convert_to_upper(rcv_data);
-  98:Core/Src/main.c **** 	//         }
-  99:Core/Src/main.c **** 	//     }
- 100:Core/Src/main.c **** 	//     else
- 101:Core/Src/main.c **** 	//     {
- 102:Core/Src/main.c **** 	//         uint8_t new_line[] = "\r\n";
+  88:Core/Src/main.c **** 			break;
+  89:Core/Src/main.c **** 
+  90:Core/Src/main.c **** 		case SYS_CLOCK_FREQ_84_MHZ:
+  91:Core/Src/main.c **** 			osc_init.PLL.PLLM = 16;
+  92:Core/Src/main.c **** 			osc_init.PLL.PLLN = 168;
+  93:Core/Src/main.c **** 			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+  94:Core/Src/main.c **** 
+  95:Core/Src/main.c **** 			clk_init.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCK
+  96:Core/Src/main.c **** 			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+  97:Core/Src/main.c **** 			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+  98:Core/Src/main.c **** 			clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
+  99:Core/Src/main.c **** 			clk_init.APB2CLKDivider = RCC_HCLK_DIV1;
+ 100:Core/Src/main.c **** 
+ 101:Core/Src/main.c **** 			F_Latency = FLASH_ACR_LATENCY_3WS;
+ 102:Core/Src/main.c **** 			break;
  103:Core/Src/main.c **** 
- 104:Core/Src/main.c **** 	//         data_buffer[count] = '\0';
- 105:Core/Src/main.c **** 	//         HAL_UART_Transmit(&huart2, data_buffer, count, HAL_MAX_DELAY);
- 106:Core/Src/main.c **** 	//         HAL_UART_Transmit(&huart2, new_line, sizeof(new_line) - 1U, HAL_MAX_DELAY);
- 107:Core/Src/main.c **** 	//         count = 0;
- 108:Core/Src/main.c **** 	//     }
- 109:Core/Src/main.c **** 	// }
- 110:Core/Src/main.c **** 
- 111:Core/Src/main.c **** 	return 0;
- 112:Core/Src/main.c **** }
- 113:Core/Src/main.c **** 
- 114:Core/Src/main.c **** void UART2_Init()
- 115:Core/Src/main.c **** {
- 116:Core/Src/main.c **** 	huart2.Instance                     =    USART2;
- 117:Core/Src/main.c **** 	huart2.Init.BaudRate                =    9600;
- 118:Core/Src/main.c **** 	huart2.Init.WordLength              =    UART_WORDLENGTH_8B;
- 119:Core/Src/main.c **** 	huart2.Init.StopBits                =    UART_STOPBITS_1;
- 120:Core/Src/main.c **** 	huart2.Init.Parity                  =    UART_PARITY_NONE;
- 121:Core/Src/main.c **** 	huart2.Init.HwFlowCtl               =    UART_HWCONTROL_NONE;
- 122:Core/Src/main.c **** 	huart2.Init.Mode                    =    UART_MODE_TX_RX;
- 123:Core/Src/main.c **** 
- 124:Core/Src/main.c **** 	if (HAL_OK != HAL_UART_Init(&huart2))
- 125:Core/Src/main.c **** 	{
- 126:Core/Src/main.c **** 		//There is a problem
- 127:Core/Src/main.c **** 		Error_handler();
- 128:Core/Src/main.c **** 	}
- 129:Core/Src/main.c **** }
- 130:Core/Src/main.c **** 
- 131:Core/Src/main.c **** void Error_handler(void)
- 132:Core/Src/main.c **** {
-  29              		.loc 1 132 1 view -0
+ 104:Core/Src/main.c **** 		case SYS_CLOCK_FREQ_120_MHZ:
+ 105:Core/Src/main.c **** 			osc_init.PLL.PLLM = 16;
+ 106:Core/Src/main.c **** 			osc_init.PLL.PLLN = 240;
+ 107:Core/Src/main.c **** 			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+ 108:Core/Src/main.c **** 
+ 109:Core/Src/main.c **** 			clk_init.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCK
+ 110:Core/Src/main.c **** 			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+ 111:Core/Src/main.c **** 			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 112:Core/Src/main.c **** 			clk_init.APB1CLKDivider = RCC_HCLK_DIV4;
+ 113:Core/Src/main.c **** 			clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
+ 114:Core/Src/main.c **** 
+ 115:Core/Src/main.c **** 			F_Latency = FLASH_ACR_LATENCY_3WS;
+ 116:Core/Src/main.c **** 			break;
+ 117:Core/Src/main.c **** 
+ 118:Core/Src/main.c **** 		default:
+ 119:Core/Src/main.c **** 			return;
+ 120:Core/Src/main.c **** 	}
+ 121:Core/Src/main.c **** 
+ 122:Core/Src/main.c **** 	if (HAL_OK != HAL_RCC_OscConfig(&osc_init))
+ 123:Core/Src/main.c **** 	{
+ 124:Core/Src/main.c **** 		Error_handler();
+ 125:Core/Src/main.c **** 	}
+ 126:Core/Src/main.c **** 
+ 127:Core/Src/main.c **** 	if (HAL_OK != HAL_RCC_ClockConfig(&clk_init, F_Latency))
+ 128:Core/Src/main.c **** 	{
+ 129:Core/Src/main.c **** 		Error_handler();
+ 130:Core/Src/main.c **** 	}
+ 131:Core/Src/main.c **** 
+ 132:Core/Src/main.c **** }
+ 133:Core/Src/main.c **** 
+ 134:Core/Src/main.c **** void UART2_Init()
+ 135:Core/Src/main.c **** {
+ 136:Core/Src/main.c **** 	huart2.Instance                     =    USART2;
+ 137:Core/Src/main.c **** 	huart2.Init.BaudRate                =    115200;
+ 138:Core/Src/main.c **** 	huart2.Init.WordLength              =    UART_WORDLENGTH_8B;
+ 139:Core/Src/main.c **** 	huart2.Init.StopBits                =    UART_STOPBITS_1;
+ 140:Core/Src/main.c **** 	huart2.Init.Parity                  =    UART_PARITY_NONE;
+ 141:Core/Src/main.c **** 	huart2.Init.HwFlowCtl               =    UART_HWCONTROL_NONE;
+ 142:Core/Src/main.c **** 	huart2.Init.Mode                    =    UART_MODE_TX_RX;
+ 143:Core/Src/main.c **** 
+ 144:Core/Src/main.c **** 	if (HAL_OK != HAL_UART_Init(&huart2))
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 4
+
+
+ 145:Core/Src/main.c **** 	{
+ 146:Core/Src/main.c **** 		//There is a problem
+ 147:Core/Src/main.c **** 		Error_handler();
+ 148:Core/Src/main.c **** 	}
+ 149:Core/Src/main.c **** }
+ 150:Core/Src/main.c **** 
+ 151:Core/Src/main.c **** void Error_handler(void)
+ 152:Core/Src/main.c **** {
+  29              		.loc 1 152 1 view -0
   30              		.cfi_startproc
   31              		@ Volatile: function does not return.
   32              		@ args = 0, pretend = 0, frame = 0
   33              		@ frame_needed = 0, uses_anonymous_args = 0
   34              		@ link register save eliminated.
   35              	.L2:
- 133:Core/Src/main.c **** 	while(1) ;
-  36              		.loc 1 133 2 view .LVU1
-  37              		.loc 1 133 7 view .LVU2
+ 153:Core/Src/main.c **** 	while(1) ;
+  36              		.loc 1 153 2 view .LVU1
+  37              		.loc 1 153 7 view .LVU2
   38 0000 FEE7     		b	.L2
   39              		.cfi_endproc
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 4
-
-
-  40              	.LFE139:
-  42              		.section	.text.UART2_Init,"ax",%progbits
+  40              	.LFE140:
+  42              		.section	.text.SystemClock_Config,"ax",%progbits
   43              		.align	1
-  44              		.global	UART2_Init
+  44              		.global	SystemClock_Config
   45              		.syntax unified
   46              		.thumb
   47              		.thumb_func
-  49              	UART2_Init:
-  50              	.LFB138:
- 115:Core/Src/main.c **** 	huart2.Instance                     =    USART2;
-  51              		.loc 1 115 1 view -0
-  52              		.cfi_startproc
-  53              		@ args = 0, pretend = 0, frame = 0
-  54              		@ frame_needed = 0, uses_anonymous_args = 0
-  55 0000 08B5     		push	{r3, lr}
-  56              	.LCFI0:
-  57              		.cfi_def_cfa_offset 8
-  58              		.cfi_offset 3, -8
-  59              		.cfi_offset 14, -4
- 116:Core/Src/main.c **** 	huart2.Init.BaudRate                =    9600;
-  60              		.loc 1 116 2 view .LVU4
- 116:Core/Src/main.c **** 	huart2.Init.BaudRate                =    9600;
-  61              		.loc 1 116 38 is_stmt 0 view .LVU5
-  62 0002 0948     		ldr	r0, .L7
-  63 0004 094B     		ldr	r3, .L7+4
-  64 0006 0360     		str	r3, [r0]
- 117:Core/Src/main.c **** 	huart2.Init.WordLength              =    UART_WORDLENGTH_8B;
-  65              		.loc 1 117 2 is_stmt 1 view .LVU6
- 117:Core/Src/main.c **** 	huart2.Init.WordLength              =    UART_WORDLENGTH_8B;
-  66              		.loc 1 117 38 is_stmt 0 view .LVU7
-  67 0008 4FF41653 		mov	r3, #9600
-  68 000c 4360     		str	r3, [r0, #4]
- 118:Core/Src/main.c **** 	huart2.Init.StopBits                =    UART_STOPBITS_1;
-  69              		.loc 1 118 2 is_stmt 1 view .LVU8
- 118:Core/Src/main.c **** 	huart2.Init.StopBits                =    UART_STOPBITS_1;
-  70              		.loc 1 118 38 is_stmt 0 view .LVU9
-  71 000e 0023     		movs	r3, #0
-  72 0010 8360     		str	r3, [r0, #8]
- 119:Core/Src/main.c **** 	huart2.Init.Parity                  =    UART_PARITY_NONE;
-  73              		.loc 1 119 2 is_stmt 1 view .LVU10
- 119:Core/Src/main.c **** 	huart2.Init.Parity                  =    UART_PARITY_NONE;
-  74              		.loc 1 119 38 is_stmt 0 view .LVU11
-  75 0012 C360     		str	r3, [r0, #12]
- 120:Core/Src/main.c **** 	huart2.Init.HwFlowCtl               =    UART_HWCONTROL_NONE;
-  76              		.loc 1 120 2 is_stmt 1 view .LVU12
- 120:Core/Src/main.c **** 	huart2.Init.HwFlowCtl               =    UART_HWCONTROL_NONE;
-  77              		.loc 1 120 38 is_stmt 0 view .LVU13
-  78 0014 0361     		str	r3, [r0, #16]
- 121:Core/Src/main.c **** 	huart2.Init.Mode                    =    UART_MODE_TX_RX;
-  79              		.loc 1 121 2 is_stmt 1 view .LVU14
- 121:Core/Src/main.c **** 	huart2.Init.Mode                    =    UART_MODE_TX_RX;
-  80              		.loc 1 121 38 is_stmt 0 view .LVU15
-  81 0016 8361     		str	r3, [r0, #24]
- 122:Core/Src/main.c **** 
-  82              		.loc 1 122 2 is_stmt 1 view .LVU16
- 122:Core/Src/main.c **** 
-  83              		.loc 1 122 38 is_stmt 0 view .LVU17
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 5
+  49              	SystemClock_Config:
+  50              	.LVL0:
+  51              	.LFB138:
+  64:Core/Src/main.c **** 	RCC_OscInitTypeDef osc_init;
+  52              		.loc 1 64 1 view -0
+  53              		.cfi_startproc
+  54              		@ args = 0, pretend = 0, frame = 72
+  55              		@ frame_needed = 0, uses_anonymous_args = 0
+  64:Core/Src/main.c **** 	RCC_OscInitTypeDef osc_init;
+  56              		.loc 1 64 1 is_stmt 0 view .LVU4
+  57 0000 00B5     		push	{lr}
+  58              	.LCFI0:
+  59              		.cfi_def_cfa_offset 4
+  60              		.cfi_offset 14, -4
+  61 0002 93B0     		sub	sp, sp, #76
+  62              	.LCFI1:
+  63              		.cfi_def_cfa_offset 80
+  65:Core/Src/main.c **** 	RCC_ClkInitTypeDef clk_init;
+  64              		.loc 1 65 2 is_stmt 1 view .LVU5
+  66:Core/Src/main.c **** 
+  65              		.loc 1 66 2 view .LVU6
+  68:Core/Src/main.c **** 	osc_init.HSIState = RCC_HSI_ON;
+  66              		.loc 1 68 2 view .LVU7
+  68:Core/Src/main.c **** 	osc_init.HSIState = RCC_HSI_ON;
+  67              		.loc 1 68 26 is_stmt 0 view .LVU8
+  68 0004 0223     		movs	r3, #2
+  69 0006 0693     		str	r3, [sp, #24]
+  69:Core/Src/main.c **** 	osc_init.HSICalibrationValue = 16;
+  70              		.loc 1 69 2 is_stmt 1 view .LVU9
+  69:Core/Src/main.c **** 	osc_init.HSICalibrationValue = 16;
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 5
 
 
-  84 0018 0C23     		movs	r3, #12
-  85 001a 4361     		str	r3, [r0, #20]
- 124:Core/Src/main.c **** 	{
-  86              		.loc 1 124 2 is_stmt 1 view .LVU18
- 124:Core/Src/main.c **** 	{
-  87              		.loc 1 124 16 is_stmt 0 view .LVU19
-  88 001c FFF7FEFF 		bl	HAL_UART_Init
-  89              	.LVL0:
- 124:Core/Src/main.c **** 	{
-  90              		.loc 1 124 5 discriminator 1 view .LVU20
-  91 0020 00B9     		cbnz	r0, .L6
- 129:Core/Src/main.c **** 
-  92              		.loc 1 129 1 view .LVU21
-  93 0022 08BD     		pop	{r3, pc}
-  94              	.L6:
- 127:Core/Src/main.c **** 	}
-  95              		.loc 1 127 3 is_stmt 1 view .LVU22
-  96 0024 FFF7FEFF 		bl	Error_handler
-  97              	.LVL1:
-  98              	.L8:
-  99              		.align	2
- 100              	.L7:
- 101 0028 00000000 		.word	huart2
- 102 002c 00440040 		.word	1073759232
- 103              		.cfi_endproc
- 104              	.LFE138:
- 106              		.section	.rodata.main.str1.4,"aMS",%progbits,1
- 107              		.align	2
- 108              	.LC0:
- 109 0000 55415254 		.ascii	"UART alive\015\012\000"
- 109      20616C69 
- 109      76650D0A 
- 109      00
- 110 000d 000000   		.align	2
- 111              	.LC1:
- 112 0010 53595343 		.ascii	"SYSCLK : %luHz\015\012\000"
- 112      4C4B203A 
- 112      20256C75 
- 112      487A0D0A 
- 112      00
- 113 0021 000000   		.align	2
- 114              	.LC2:
- 115 0024 48434C4B 		.ascii	"HCLK : %luHz\015\012\000"
- 115      203A2025 
- 115      6C75487A 
- 115      0D0A00
- 116 0033 00       		.align	2
- 117              	.LC3:
- 118 0034 50434C4B 		.ascii	"PCLK1 : %luHz\015\012\000"
- 118      31203A20 
- 118      256C7548 
- 118      7A0D0A00 
- 119              		.align	2
- 120              	.LC4:
- 121 0044 50434C4B 		.ascii	"PCLK2 : %luHz\015\012\000"
- 121      32203A20 
- 121      256C7548 
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 6
+  71              		.loc 1 69 20 is_stmt 0 view .LVU10
+  72 0008 0122     		movs	r2, #1
+  73 000a 0992     		str	r2, [sp, #36]
+  70:Core/Src/main.c **** 	osc_init.PLL.PLLState = RCC_PLL_ON;
+  74              		.loc 1 70 2 is_stmt 1 view .LVU11
+  70:Core/Src/main.c **** 	osc_init.PLL.PLLState = RCC_PLL_ON;
+  75              		.loc 1 70 31 is_stmt 0 view .LVU12
+  76 000c 1022     		movs	r2, #16
+  77 000e 0A92     		str	r2, [sp, #40]
+  71:Core/Src/main.c **** 	osc_init.PLL.PLLSource = RCC_PLLSOURCE_HSI;
+  78              		.loc 1 71 2 is_stmt 1 view .LVU13
+  71:Core/Src/main.c **** 	osc_init.PLL.PLLSource = RCC_PLLSOURCE_HSI;
+  79              		.loc 1 71 24 is_stmt 0 view .LVU14
+  80 0010 0C93     		str	r3, [sp, #48]
+  72:Core/Src/main.c **** 
+  81              		.loc 1 72 2 is_stmt 1 view .LVU15
+  72:Core/Src/main.c **** 
+  82              		.loc 1 72 25 is_stmt 0 view .LVU16
+  83 0012 0023     		movs	r3, #0
+  84 0014 0D93     		str	r3, [sp, #52]
+  74:Core/Src/main.c **** 	{
+  85              		.loc 1 74 2 is_stmt 1 view .LVU17
+  86 0016 0128     		cmp	r0, #1
+  87 0018 21D0     		beq	.L4
+  88 001a 0228     		cmp	r0, #2
+  89 001c 32D0     		beq	.L5
+  90 001e D8B9     		cbnz	r0, .L3
+  77:Core/Src/main.c **** 			osc_init.PLL.PLLN = 100;
+  91              		.loc 1 77 4 view .LVU18
+  77:Core/Src/main.c **** 			osc_init.PLL.PLLN = 100;
+  92              		.loc 1 77 22 is_stmt 0 view .LVU19
+  93 0020 0E92     		str	r2, [sp, #56]
+  78:Core/Src/main.c **** 			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+  94              		.loc 1 78 4 is_stmt 1 view .LVU20
+  78:Core/Src/main.c **** 			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+  95              		.loc 1 78 22 is_stmt 0 view .LVU21
+  96 0022 6423     		movs	r3, #100
+  97 0024 0F93     		str	r3, [sp, #60]
+  79:Core/Src/main.c **** 
+  98              		.loc 1 79 4 is_stmt 1 view .LVU22
+  79:Core/Src/main.c **** 
+  99              		.loc 1 79 22 is_stmt 0 view .LVU23
+ 100 0026 0223     		movs	r3, #2
+ 101 0028 1093     		str	r3, [sp, #64]
+  81:Core/Src/main.c **** 			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+ 102              		.loc 1 81 4 is_stmt 1 view .LVU24
+  81:Core/Src/main.c **** 			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+ 103              		.loc 1 81 23 is_stmt 0 view .LVU25
+ 104 002a 0F22     		movs	r2, #15
+ 105 002c 0192     		str	r2, [sp, #4]
+  82:Core/Src/main.c **** 			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 106              		.loc 1 82 4 is_stmt 1 view .LVU26
+  82:Core/Src/main.c **** 			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 107              		.loc 1 82 26 is_stmt 0 view .LVU27
+ 108 002e 0293     		str	r3, [sp, #8]
+  83:Core/Src/main.c **** 			clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
+ 109              		.loc 1 83 4 is_stmt 1 view .LVU28
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 6
 
 
- 121      7A0D0A00 
- 122              		.section	.text.main,"ax",%progbits
- 123              		.align	1
- 124              		.global	main
- 125              		.syntax unified
- 126              		.thumb
- 127              		.thumb_func
- 129              	main:
- 130              	.LFB137:
-  30:Core/Src/main.c **** 	HAL_Init();
- 131              		.loc 1 30 1 view -0
- 132              		.cfi_startproc
- 133              		@ Volatile: function does not return.
- 134              		@ args = 0, pretend = 0, frame = 72
- 135              		@ frame_needed = 0, uses_anonymous_args = 0
- 136 0000 80B5     		push	{r7, lr}
- 137              	.LCFI1:
- 138              		.cfi_def_cfa_offset 8
- 139              		.cfi_offset 7, -8
- 140              		.cfi_offset 14, -4
- 141 0002 92B0     		sub	sp, sp, #72
- 142              	.LCFI2:
- 143              		.cfi_def_cfa_offset 80
-  31:Core/Src/main.c **** 	UART2_Init();
- 144              		.loc 1 31 2 view .LVU24
- 145 0004 FFF7FEFF 		bl	HAL_Init
- 146              	.LVL2:
-  32:Core/Src/main.c **** 
- 147              		.loc 1 32 2 view .LVU25
- 148 0008 FFF7FEFF 		bl	UART2_Init
- 149              	.LVL3:
-  34:Core/Src/main.c **** 	RCC_ClkInitTypeDef clk_init = {0};
- 150              		.loc 1 34 2 view .LVU26
-  34:Core/Src/main.c **** 	RCC_ClkInitTypeDef clk_init = {0};
- 151              		.loc 1 34 21 is_stmt 0 view .LVU27
- 152 000c 06AC     		add	r4, sp, #24
- 153 000e 3022     		movs	r2, #48
- 154 0010 0021     		movs	r1, #0
- 155 0012 2046     		mov	r0, r4
- 156 0014 FFF7FEFF 		bl	memset
- 157              	.LVL4:
-  35:Core/Src/main.c **** 
- 158              		.loc 1 35 2 is_stmt 1 view .LVU28
-  35:Core/Src/main.c **** 
- 159              		.loc 1 35 21 is_stmt 0 view .LVU29
- 160 0018 0023     		movs	r3, #0
- 161 001a 0193     		str	r3, [sp, #4]
- 162 001c 0293     		str	r3, [sp, #8]
- 163 001e 0393     		str	r3, [sp, #12]
- 164 0020 0493     		str	r3, [sp, #16]
- 165 0022 0593     		str	r3, [sp, #20]
-  37:Core/Src/main.c **** 	osc_init.HSEState = RCC_CR_HSEON;
- 166              		.loc 1 37 2 is_stmt 1 view .LVU30
-  37:Core/Src/main.c **** 	osc_init.HSEState = RCC_CR_HSEON;
- 167              		.loc 1 37 26 is_stmt 0 view .LVU31
- 168 0024 0123     		movs	r3, #1
- 169 0026 0693     		str	r3, [sp, #24]
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 7
+  83:Core/Src/main.c **** 			clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
+ 110              		.loc 1 83 27 is_stmt 0 view .LVU29
+ 111 0030 0023     		movs	r3, #0
+ 112 0032 0393     		str	r3, [sp, #12]
+  84:Core/Src/main.c **** 			clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
+ 113              		.loc 1 84 4 is_stmt 1 view .LVU30
+  84:Core/Src/main.c **** 			clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
+ 114              		.loc 1 84 28 is_stmt 0 view .LVU31
+ 115 0034 4FF48053 		mov	r3, #4096
+ 116 0038 0493     		str	r3, [sp, #16]
+  85:Core/Src/main.c **** 
+ 117              		.loc 1 85 4 is_stmt 1 view .LVU32
+  85:Core/Src/main.c **** 
+ 118              		.loc 1 85 28 is_stmt 0 view .LVU33
+ 119 003a 0593     		str	r3, [sp, #20]
+  87:Core/Src/main.c **** 			break;
+ 120              		.loc 1 87 4 is_stmt 1 view .LVU34
+  87:Core/Src/main.c **** 			break;
+ 121              		.loc 1 87 14 is_stmt 0 view .LVU35
+ 122 003c 1E4B     		ldr	r3, .L14
+ 123 003e 0122     		movs	r2, #1
+ 124 0040 1A70     		strb	r2, [r3]
+  88:Core/Src/main.c **** 
+ 125              		.loc 1 88 4 is_stmt 1 view .LVU36
+ 126              	.L7:
+ 122:Core/Src/main.c **** 	{
+ 127              		.loc 1 122 2 view .LVU37
+ 122:Core/Src/main.c **** 	{
+ 128              		.loc 1 122 16 is_stmt 0 view .LVU38
+ 129 0042 06A8     		add	r0, sp, #24
+ 130              	.LVL1:
+ 122:Core/Src/main.c **** 	{
+ 131              		.loc 1 122 16 view .LVU39
+ 132 0044 FFF7FEFF 		bl	HAL_RCC_OscConfig
+ 133              	.LVL2:
+ 122:Core/Src/main.c **** 	{
+ 134              		.loc 1 122 5 discriminator 1 view .LVU40
+ 135 0048 0028     		cmp	r0, #0
+ 136 004a 30D1     		bne	.L12
+ 127:Core/Src/main.c **** 	{
+ 137              		.loc 1 127 2 is_stmt 1 view .LVU41
+ 127:Core/Src/main.c **** 	{
+ 138              		.loc 1 127 16 is_stmt 0 view .LVU42
+ 139 004c 1A4B     		ldr	r3, .L14
+ 140 004e 1978     		ldrb	r1, [r3]	@ zero_extendqisi2
+ 141 0050 01A8     		add	r0, sp, #4
+ 142 0052 FFF7FEFF 		bl	HAL_RCC_ClockConfig
+ 143              	.LVL3:
+ 127:Core/Src/main.c **** 	{
+ 144              		.loc 1 127 5 discriminator 1 view .LVU43
+ 145 0056 60BB     		cbnz	r0, .L13
+ 146              	.L3:
+ 132:Core/Src/main.c **** 
+ 147              		.loc 1 132 1 view .LVU44
+ 148 0058 13B0     		add	sp, sp, #76
+ 149              	.LCFI2:
+ 150              		.cfi_remember_state
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 7
 
 
-  38:Core/Src/main.c **** 	// osc_init.HSIState = RCC_HSI_OFF;
- 170              		.loc 1 38 2 is_stmt 1 view .LVU32
-  38:Core/Src/main.c **** 	// osc_init.HSIState = RCC_HSI_OFF;
- 171              		.loc 1 38 20 is_stmt 0 view .LVU33
- 172 0028 4FF48033 		mov	r3, #65536
- 173 002c 0793     		str	r3, [sp, #28]
-  41:Core/Src/main.c **** 	{
- 174              		.loc 1 41 2 is_stmt 1 view .LVU34
-  41:Core/Src/main.c **** 	{
- 175              		.loc 1 41 16 is_stmt 0 view .LVU35
- 176 002e 2046     		mov	r0, r4
- 177 0030 FFF7FEFF 		bl	HAL_RCC_OscConfig
- 178              	.LVL5:
-  41:Core/Src/main.c **** 	{
- 179              		.loc 1 41 5 discriminator 1 view .LVU36
- 180 0034 08B1     		cbz	r0, .L10
-  43:Core/Src/main.c **** 	}
- 181              		.loc 1 43 3 is_stmt 1 view .LVU37
- 182 0036 FFF7FEFF 		bl	Error_handler
- 183              	.LVL6:
- 184              	.L10:
-  46:Core/Src/main.c **** 	clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_HSE;
- 185              		.loc 1 46 2 view .LVU38
-  46:Core/Src/main.c **** 	clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_HSE;
- 186              		.loc 1 46 21 is_stmt 0 view .LVU39
- 187 003a 0F23     		movs	r3, #15
- 188 003c 0193     		str	r3, [sp, #4]
-  47:Core/Src/main.c **** 	clk_init.AHBCLKDivider = RCC_SYSCLK_DIV2;
- 189              		.loc 1 47 2 is_stmt 1 view .LVU40
-  47:Core/Src/main.c **** 	clk_init.AHBCLKDivider = RCC_SYSCLK_DIV2;
- 190              		.loc 1 47 24 is_stmt 0 view .LVU41
- 191 003e 0123     		movs	r3, #1
- 192 0040 0293     		str	r3, [sp, #8]
-  48:Core/Src/main.c **** 	clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
- 193              		.loc 1 48 2 is_stmt 1 view .LVU42
-  48:Core/Src/main.c **** 	clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
- 194              		.loc 1 48 25 is_stmt 0 view .LVU43
- 195 0042 8023     		movs	r3, #128
- 196 0044 0393     		str	r3, [sp, #12]
-  49:Core/Src/main.c **** 	clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
- 197              		.loc 1 49 2 is_stmt 1 view .LVU44
-  49:Core/Src/main.c **** 	clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
- 198              		.loc 1 49 26 is_stmt 0 view .LVU45
- 199 0046 4FF48053 		mov	r3, #4096
- 200 004a 0493     		str	r3, [sp, #16]
+ 151              		.cfi_def_cfa_offset 4
+ 152              		@ sp needed
+ 153 005a 5DF804FB 		ldr	pc, [sp], #4
+ 154              	.LVL4:
+ 155              	.L4:
+ 156              	.LCFI3:
+ 157              		.cfi_restore_state
+  91:Core/Src/main.c **** 			osc_init.PLL.PLLN = 168;
+ 158              		.loc 1 91 4 is_stmt 1 view .LVU45
+  91:Core/Src/main.c **** 			osc_init.PLL.PLLN = 168;
+ 159              		.loc 1 91 22 is_stmt 0 view .LVU46
+ 160 005e 1023     		movs	r3, #16
+ 161 0060 0E93     		str	r3, [sp, #56]
+  92:Core/Src/main.c **** 			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+ 162              		.loc 1 92 4 is_stmt 1 view .LVU47
+  92:Core/Src/main.c **** 			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+ 163              		.loc 1 92 22 is_stmt 0 view .LVU48
+ 164 0062 A823     		movs	r3, #168
+ 165 0064 0F93     		str	r3, [sp, #60]
+  93:Core/Src/main.c **** 
+ 166              		.loc 1 93 4 is_stmt 1 view .LVU49
+  93:Core/Src/main.c **** 
+ 167              		.loc 1 93 22 is_stmt 0 view .LVU50
+ 168 0066 0223     		movs	r3, #2
+ 169 0068 1093     		str	r3, [sp, #64]
+  95:Core/Src/main.c **** 			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+ 170              		.loc 1 95 4 is_stmt 1 view .LVU51
+  95:Core/Src/main.c **** 			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+ 171              		.loc 1 95 23 is_stmt 0 view .LVU52
+ 172 006a 0F22     		movs	r2, #15
+ 173 006c 0192     		str	r2, [sp, #4]
+  96:Core/Src/main.c **** 			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 174              		.loc 1 96 4 is_stmt 1 view .LVU53
+  96:Core/Src/main.c **** 			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 175              		.loc 1 96 26 is_stmt 0 view .LVU54
+ 176 006e 0293     		str	r3, [sp, #8]
+  97:Core/Src/main.c **** 			clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
+ 177              		.loc 1 97 4 is_stmt 1 view .LVU55
+  97:Core/Src/main.c **** 			clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
+ 178              		.loc 1 97 27 is_stmt 0 view .LVU56
+ 179 0070 0023     		movs	r3, #0
+ 180 0072 0393     		str	r3, [sp, #12]
+  98:Core/Src/main.c **** 			clk_init.APB2CLKDivider = RCC_HCLK_DIV1;
+ 181              		.loc 1 98 4 is_stmt 1 view .LVU57
+  98:Core/Src/main.c **** 			clk_init.APB2CLKDivider = RCC_HCLK_DIV1;
+ 182              		.loc 1 98 28 is_stmt 0 view .LVU58
+ 183 0074 4FF48052 		mov	r2, #4096
+ 184 0078 0492     		str	r2, [sp, #16]
+  99:Core/Src/main.c **** 
+ 185              		.loc 1 99 4 is_stmt 1 view .LVU59
+  99:Core/Src/main.c **** 
+ 186              		.loc 1 99 28 is_stmt 0 view .LVU60
+ 187 007a 0593     		str	r3, [sp, #20]
+ 101:Core/Src/main.c **** 			break;
+ 188              		.loc 1 101 4 is_stmt 1 view .LVU61
+ 101:Core/Src/main.c **** 			break;
+ 189              		.loc 1 101 14 is_stmt 0 view .LVU62
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 8
+
+
+ 190 007c 0E4B     		ldr	r3, .L14
+ 191 007e 0322     		movs	r2, #3
+ 192 0080 1A70     		strb	r2, [r3]
+ 102:Core/Src/main.c **** 
+ 193              		.loc 1 102 4 is_stmt 1 view .LVU63
+ 194 0082 DEE7     		b	.L7
+ 195              	.L5:
+ 105:Core/Src/main.c **** 			osc_init.PLL.PLLN = 240;
+ 196              		.loc 1 105 4 view .LVU64
+ 105:Core/Src/main.c **** 			osc_init.PLL.PLLN = 240;
+ 197              		.loc 1 105 22 is_stmt 0 view .LVU65
+ 198 0084 1023     		movs	r3, #16
+ 199 0086 0E93     		str	r3, [sp, #56]
+ 106:Core/Src/main.c **** 			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+ 200              		.loc 1 106 4 is_stmt 1 view .LVU66
+ 106:Core/Src/main.c **** 			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+ 201              		.loc 1 106 22 is_stmt 0 view .LVU67
+ 202 0088 F023     		movs	r3, #240
+ 203 008a 0F93     		str	r3, [sp, #60]
+ 107:Core/Src/main.c **** 
+ 204              		.loc 1 107 4 is_stmt 1 view .LVU68
+ 107:Core/Src/main.c **** 
+ 205              		.loc 1 107 22 is_stmt 0 view .LVU69
+ 206 008c 0223     		movs	r3, #2
+ 207 008e 1093     		str	r3, [sp, #64]
+ 109:Core/Src/main.c **** 			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+ 208              		.loc 1 109 4 is_stmt 1 view .LVU70
+ 109:Core/Src/main.c **** 			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+ 209              		.loc 1 109 23 is_stmt 0 view .LVU71
+ 210 0090 0F22     		movs	r2, #15
+ 211 0092 0192     		str	r2, [sp, #4]
+ 110:Core/Src/main.c **** 			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 212              		.loc 1 110 4 is_stmt 1 view .LVU72
+ 110:Core/Src/main.c **** 			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 213              		.loc 1 110 26 is_stmt 0 view .LVU73
+ 214 0094 0293     		str	r3, [sp, #8]
+ 111:Core/Src/main.c **** 			clk_init.APB1CLKDivider = RCC_HCLK_DIV4;
+ 215              		.loc 1 111 4 is_stmt 1 view .LVU74
+ 111:Core/Src/main.c **** 			clk_init.APB1CLKDivider = RCC_HCLK_DIV4;
+ 216              		.loc 1 111 27 is_stmt 0 view .LVU75
+ 217 0096 0023     		movs	r3, #0
+ 218 0098 0393     		str	r3, [sp, #12]
+ 112:Core/Src/main.c **** 			clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
+ 219              		.loc 1 112 4 is_stmt 1 view .LVU76
+ 112:Core/Src/main.c **** 			clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
+ 220              		.loc 1 112 28 is_stmt 0 view .LVU77
+ 221 009a 4FF4A053 		mov	r3, #5120
+ 222 009e 0493     		str	r3, [sp, #16]
+ 113:Core/Src/main.c **** 
+ 223              		.loc 1 113 4 is_stmt 1 view .LVU78
+ 113:Core/Src/main.c **** 
+ 224              		.loc 1 113 28 is_stmt 0 view .LVU79
+ 225 00a0 4FF48053 		mov	r3, #4096
+ 226 00a4 0593     		str	r3, [sp, #20]
+ 115:Core/Src/main.c **** 			break;
+ 227              		.loc 1 115 4 is_stmt 1 view .LVU80
+ 115:Core/Src/main.c **** 			break;
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 9
+
+
+ 228              		.loc 1 115 14 is_stmt 0 view .LVU81
+ 229 00a6 044B     		ldr	r3, .L14
+ 230 00a8 0322     		movs	r2, #3
+ 231 00aa 1A70     		strb	r2, [r3]
+ 116:Core/Src/main.c **** 
+ 232              		.loc 1 116 4 is_stmt 1 view .LVU82
+ 233 00ac C9E7     		b	.L7
+ 234              	.LVL5:
+ 235              	.L12:
+ 124:Core/Src/main.c **** 	}
+ 236              		.loc 1 124 3 view .LVU83
+ 237 00ae FFF7FEFF 		bl	Error_handler
+ 238              	.LVL6:
+ 239              	.L13:
+ 129:Core/Src/main.c **** 	}
+ 240              		.loc 1 129 3 view .LVU84
+ 241 00b2 FFF7FEFF 		bl	Error_handler
+ 242              	.LVL7:
+ 243              	.L15:
+ 244 00b6 00BF     		.align	2
+ 245              	.L14:
+ 246 00b8 00000000 		.word	F_Latency
+ 247              		.cfi_endproc
+ 248              	.LFE138:
+ 250              		.section	.text.UART2_Init,"ax",%progbits
+ 251              		.align	1
+ 252              		.global	UART2_Init
+ 253              		.syntax unified
+ 254              		.thumb
+ 255              		.thumb_func
+ 257              	UART2_Init:
+ 258              	.LFB139:
+ 135:Core/Src/main.c **** 	huart2.Instance                     =    USART2;
+ 259              		.loc 1 135 1 view -0
+ 260              		.cfi_startproc
+ 261              		@ args = 0, pretend = 0, frame = 0
+ 262              		@ frame_needed = 0, uses_anonymous_args = 0
+ 263 0000 08B5     		push	{r3, lr}
+ 264              	.LCFI4:
+ 265              		.cfi_def_cfa_offset 8
+ 266              		.cfi_offset 3, -8
+ 267              		.cfi_offset 14, -4
+ 136:Core/Src/main.c **** 	huart2.Init.BaudRate                =    115200;
+ 268              		.loc 1 136 2 view .LVU86
+ 136:Core/Src/main.c **** 	huart2.Init.BaudRate                =    115200;
+ 269              		.loc 1 136 38 is_stmt 0 view .LVU87
+ 270 0002 0948     		ldr	r0, .L20
+ 271 0004 094B     		ldr	r3, .L20+4
+ 272 0006 0360     		str	r3, [r0]
+ 137:Core/Src/main.c **** 	huart2.Init.WordLength              =    UART_WORDLENGTH_8B;
+ 273              		.loc 1 137 2 is_stmt 1 view .LVU88
+ 137:Core/Src/main.c **** 	huart2.Init.WordLength              =    UART_WORDLENGTH_8B;
+ 274              		.loc 1 137 38 is_stmt 0 view .LVU89
+ 275 0008 4FF4E133 		mov	r3, #115200
+ 276 000c 4360     		str	r3, [r0, #4]
+ 138:Core/Src/main.c **** 	huart2.Init.StopBits                =    UART_STOPBITS_1;
+ 277              		.loc 1 138 2 is_stmt 1 view .LVU90
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 10
+
+
+ 138:Core/Src/main.c **** 	huart2.Init.StopBits                =    UART_STOPBITS_1;
+ 278              		.loc 1 138 38 is_stmt 0 view .LVU91
+ 279 000e 0023     		movs	r3, #0
+ 280 0010 8360     		str	r3, [r0, #8]
+ 139:Core/Src/main.c **** 	huart2.Init.Parity                  =    UART_PARITY_NONE;
+ 281              		.loc 1 139 2 is_stmt 1 view .LVU92
+ 139:Core/Src/main.c **** 	huart2.Init.Parity                  =    UART_PARITY_NONE;
+ 282              		.loc 1 139 38 is_stmt 0 view .LVU93
+ 283 0012 C360     		str	r3, [r0, #12]
+ 140:Core/Src/main.c **** 	huart2.Init.HwFlowCtl               =    UART_HWCONTROL_NONE;
+ 284              		.loc 1 140 2 is_stmt 1 view .LVU94
+ 140:Core/Src/main.c **** 	huart2.Init.HwFlowCtl               =    UART_HWCONTROL_NONE;
+ 285              		.loc 1 140 38 is_stmt 0 view .LVU95
+ 286 0014 0361     		str	r3, [r0, #16]
+ 141:Core/Src/main.c **** 	huart2.Init.Mode                    =    UART_MODE_TX_RX;
+ 287              		.loc 1 141 2 is_stmt 1 view .LVU96
+ 141:Core/Src/main.c **** 	huart2.Init.Mode                    =    UART_MODE_TX_RX;
+ 288              		.loc 1 141 38 is_stmt 0 view .LVU97
+ 289 0016 8361     		str	r3, [r0, #24]
+ 142:Core/Src/main.c **** 
+ 290              		.loc 1 142 2 is_stmt 1 view .LVU98
+ 142:Core/Src/main.c **** 
+ 291              		.loc 1 142 38 is_stmt 0 view .LVU99
+ 292 0018 0C23     		movs	r3, #12
+ 293 001a 4361     		str	r3, [r0, #20]
+ 144:Core/Src/main.c **** 	{
+ 294              		.loc 1 144 2 is_stmt 1 view .LVU100
+ 144:Core/Src/main.c **** 	{
+ 295              		.loc 1 144 16 is_stmt 0 view .LVU101
+ 296 001c FFF7FEFF 		bl	HAL_UART_Init
+ 297              	.LVL8:
+ 144:Core/Src/main.c **** 	{
+ 298              		.loc 1 144 5 discriminator 1 view .LVU102
+ 299 0020 00B9     		cbnz	r0, .L19
+ 149:Core/Src/main.c **** 
+ 300              		.loc 1 149 1 view .LVU103
+ 301 0022 08BD     		pop	{r3, pc}
+ 302              	.L19:
+ 147:Core/Src/main.c **** 	}
+ 303              		.loc 1 147 3 is_stmt 1 view .LVU104
+ 304 0024 FFF7FEFF 		bl	Error_handler
+ 305              	.LVL9:
+ 306              	.L21:
+ 307              		.align	2
+ 308              	.L20:
+ 309 0028 00000000 		.word	huart2
+ 310 002c 00440040 		.word	1073759232
+ 311              		.cfi_endproc
+ 312              	.LFE139:
+ 314              		.section	.rodata.main.str1.4,"aMS",%progbits,1
+ 315              		.align	2
+ 316              	.LC0:
+ 317 0000 53595343 		.ascii	"SYSCLK : %luHz\015\012\000"
+ 317      4C4B203A 
+ 317      20256C75 
+ 317      487A0D0A 
+ 317      00
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 11
+
+
+ 318 0011 000000   		.align	2
+ 319              	.LC1:
+ 320 0014 48434C4B 		.ascii	"HCLK : %luHz\015\012\000"
+ 320      203A2025 
+ 320      6C75487A 
+ 320      0D0A00
+ 321 0023 00       		.align	2
+ 322              	.LC2:
+ 323 0024 50434C4B 		.ascii	"PCLK1 : %luHz\015\012\000"
+ 323      31203A20 
+ 323      256C7548 
+ 323      7A0D0A00 
+ 324              		.align	2
+ 325              	.LC3:
+ 326 0034 50434C4B 		.ascii	"PCLK2 : %luHz\015\012\000"
+ 326      32203A20 
+ 326      256C7548 
+ 326      7A0D0A00 
+ 327              		.section	.text.main,"ax",%progbits
+ 328              		.align	1
+ 329              		.global	main
+ 330              		.syntax unified
+ 331              		.thumb
+ 332              		.thumb_func
+ 334              	main:
+ 335              	.LFB137:
+  36:Core/Src/main.c **** 	HAL_Init();
+ 336              		.loc 1 36 1 view -0
+ 337              		.cfi_startproc
+ 338              		@ args = 0, pretend = 0, frame = 72
+ 339              		@ frame_needed = 0, uses_anonymous_args = 0
+ 340 0000 F0B5     		push	{r4, r5, r6, r7, lr}
+ 341              	.LCFI5:
+ 342              		.cfi_def_cfa_offset 20
+ 343              		.cfi_offset 4, -20
+ 344              		.cfi_offset 5, -16
+ 345              		.cfi_offset 6, -12
+ 346              		.cfi_offset 7, -8
+ 347              		.cfi_offset 14, -4
+ 348 0002 93B0     		sub	sp, sp, #76
+ 349              	.LCFI6:
+ 350              		.cfi_def_cfa_offset 96
+  37:Core/Src/main.c **** 	SystemClock_Config(SYS_CLOCK_FREQ_120_MHZ);
+ 351              		.loc 1 37 2 view .LVU106
+ 352 0004 FFF7FEFF 		bl	HAL_Init
+ 353              	.LVL10:
+  38:Core/Src/main.c **** 	UART2_Init();
+ 354              		.loc 1 38 2 view .LVU107
+ 355 0008 0220     		movs	r0, #2
+ 356 000a FFF7FEFF 		bl	SystemClock_Config
+ 357              	.LVL11:
+  39:Core/Src/main.c **** 
+ 358              		.loc 1 39 2 view .LVU108
+ 359 000e FFF7FEFF 		bl	UART2_Init
+ 360              	.LVL12:
+  41:Core/Src/main.c **** 	RCC_ClkInitTypeDef clk_init = {0};
+ 361              		.loc 1 41 2 view .LVU109
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 12
+
+
+  41:Core/Src/main.c **** 	RCC_ClkInitTypeDef clk_init = {0};
+ 362              		.loc 1 41 21 is_stmt 0 view .LVU110
+ 363 0012 3022     		movs	r2, #48
+ 364 0014 0021     		movs	r1, #0
+ 365 0016 06A8     		add	r0, sp, #24
+ 366 0018 FFF7FEFF 		bl	memset
+ 367              	.LVL13:
+  42:Core/Src/main.c **** 
+ 368              		.loc 1 42 2 is_stmt 1 view .LVU111
+  42:Core/Src/main.c **** 
+ 369              		.loc 1 42 21 is_stmt 0 view .LVU112
+ 370 001c 0025     		movs	r5, #0
+ 371 001e 0195     		str	r5, [sp, #4]
+ 372 0020 0295     		str	r5, [sp, #8]
+ 373 0022 0395     		str	r5, [sp, #12]
+ 374 0024 0495     		str	r5, [sp, #16]
+ 375 0026 0595     		str	r5, [sp, #20]
+  44:Core/Src/main.c **** 	sprintf(msg, "SYSCLK : %luHz\r\n", HAL_RCC_GetSysClockFreq());
+ 376              		.loc 1 44 2 is_stmt 1 view .LVU113
+ 377 0028 2E4C     		ldr	r4, .L24
+ 378 002a 6427     		movs	r7, #100
+ 379 002c 3A46     		mov	r2, r7
+ 380 002e 2946     		mov	r1, r5
+ 381 0030 2046     		mov	r0, r4
+ 382 0032 FFF7FEFF 		bl	memset
+ 383              	.LVL14:
+  45:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 384              		.loc 1 45 2 view .LVU114
+ 385 0036 FFF7FEFF 		bl	HAL_RCC_GetSysClockFreq
+ 386              	.LVL15:
+ 387 003a 0246     		mov	r2, r0
+  45:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 388              		.loc 1 45 2 is_stmt 0 discriminator 1 view .LVU115
+ 389 003c 2A49     		ldr	r1, .L24+4
+ 390 003e 2046     		mov	r0, r4
+ 391 0040 FFF7FEFF 		bl	sprintf
+ 392              	.LVL16:
+  46:Core/Src/main.c **** 
+ 393              		.loc 1 46 2 is_stmt 1 view .LVU116
+  46:Core/Src/main.c **** 
+ 394              		.loc 1 46 44 is_stmt 0 view .LVU117
+ 395 0044 2046     		mov	r0, r4
+ 396 0046 FFF7FEFF 		bl	strlen
+ 397              	.LVL17:
+  46:Core/Src/main.c **** 
+ 398              		.loc 1 46 2 discriminator 1 view .LVU118
+ 399 004a 284E     		ldr	r6, .L24+8
+ 400 004c 4FF0FF33 		mov	r3, #-1
+ 401 0050 82B2     		uxth	r2, r0
+ 402 0052 2146     		mov	r1, r4
+ 403 0054 3046     		mov	r0, r6
+ 404 0056 FFF7FEFF 		bl	HAL_UART_Transmit
+ 405              	.LVL18:
+  48:Core/Src/main.c **** 	sprintf(msg, "HCLK : %luHz\r\n", HAL_RCC_GetHCLKFreq());
+ 406              		.loc 1 48 2 is_stmt 1 view .LVU119
+ 407 005a 3A46     		mov	r2, r7
+ 408 005c 2946     		mov	r1, r5
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 13
+
+
+ 409 005e 2046     		mov	r0, r4
+ 410 0060 FFF7FEFF 		bl	memset
+ 411              	.LVL19:
+  49:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
+ 412              		.loc 1 49 2 view .LVU120
+ 413 0064 FFF7FEFF 		bl	HAL_RCC_GetHCLKFreq
+ 414              	.LVL20:
+ 415 0068 0246     		mov	r2, r0
+  49:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
+ 416              		.loc 1 49 2 is_stmt 0 discriminator 1 view .LVU121
+ 417 006a 2149     		ldr	r1, .L24+12
+ 418 006c 2046     		mov	r0, r4
+ 419 006e FFF7FEFF 		bl	sprintf
+ 420              	.LVL21:
   50:Core/Src/main.c **** 
- 201              		.loc 1 50 2 is_stmt 1 view .LVU46
+ 421              		.loc 1 50 2 is_stmt 1 view .LVU122
   50:Core/Src/main.c **** 
- 202              		.loc 1 50 26 is_stmt 0 view .LVU47
- 203 004c 0593     		str	r3, [sp, #20]
-  52:Core/Src/main.c **** 	{
- 204              		.loc 1 52 2 is_stmt 1 view .LVU48
-  52:Core/Src/main.c **** 	{
- 205              		.loc 1 52 16 is_stmt 0 view .LVU49
- 206 004e 0021     		movs	r1, #0
- 207 0050 01A8     		add	r0, sp, #4
- 208 0052 FFF7FEFF 		bl	HAL_RCC_ClockConfig
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 8
+ 422              		.loc 1 50 44 is_stmt 0 view .LVU123
+ 423 0072 2046     		mov	r0, r4
+ 424 0074 FFF7FEFF 		bl	strlen
+ 425              	.LVL22:
+  50:Core/Src/main.c **** 
+ 426              		.loc 1 50 2 discriminator 1 view .LVU124
+ 427 0078 4FF0FF33 		mov	r3, #-1
+ 428 007c 82B2     		uxth	r2, r0
+ 429 007e 2146     		mov	r1, r4
+ 430 0080 3046     		mov	r0, r6
+ 431 0082 FFF7FEFF 		bl	HAL_UART_Transmit
+ 432              	.LVL23:
+  52:Core/Src/main.c **** 	sprintf(msg, "PCLK1 : %luHz\r\n", HAL_RCC_GetPCLK1Freq());
+ 433              		.loc 1 52 2 is_stmt 1 view .LVU125
+ 434 0086 3A46     		mov	r2, r7
+ 435 0088 2946     		mov	r1, r5
+ 436 008a 2046     		mov	r0, r4
+ 437 008c FFF7FEFF 		bl	memset
+ 438              	.LVL24:
+  53:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
+ 439              		.loc 1 53 2 view .LVU126
+ 440 0090 FFF7FEFF 		bl	HAL_RCC_GetPCLK1Freq
+ 441              	.LVL25:
+ 442 0094 0246     		mov	r2, r0
+  53:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
+ 443              		.loc 1 53 2 is_stmt 0 discriminator 1 view .LVU127
+ 444 0096 1749     		ldr	r1, .L24+16
+ 445 0098 2046     		mov	r0, r4
+ 446 009a FFF7FEFF 		bl	sprintf
+ 447              	.LVL26:
+  54:Core/Src/main.c **** 
+ 448              		.loc 1 54 2 is_stmt 1 view .LVU128
+  54:Core/Src/main.c **** 
+ 449              		.loc 1 54 44 is_stmt 0 view .LVU129
+ 450 009e 2046     		mov	r0, r4
+ 451 00a0 FFF7FEFF 		bl	strlen
+ 452              	.LVL27:
+  54:Core/Src/main.c **** 
+ 453              		.loc 1 54 2 discriminator 1 view .LVU130
+ 454 00a4 4FF0FF33 		mov	r3, #-1
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 14
 
 
- 209              	.LVL7:
-  52:Core/Src/main.c **** 	{
- 210              		.loc 1 52 5 discriminator 1 view .LVU50
- 211 0056 08B1     		cbz	r0, .L11
-  54:Core/Src/main.c **** 	}
- 212              		.loc 1 54 3 is_stmt 1 view .LVU51
- 213 0058 FFF7FEFF 		bl	Error_handler
- 214              	.LVL8:
- 215              	.L11:
-  57:Core/Src/main.c **** 
- 216              		.loc 1 57 2 view .LVU52
- 217 005c 0026     		movs	r6, #0
- 218 005e 3F4B     		ldr	r3, .L14
- 219 0060 1E60     		str	r6, [r3]
-  59:Core/Src/main.c **** 	HAL_SYSTICK_CLKSourceConfig(SYSTICK_CLKSOURCE_HCLK);
- 220              		.loc 1 59 2 view .LVU53
-  59:Core/Src/main.c **** 	HAL_SYSTICK_CLKSourceConfig(SYSTICK_CLKSOURCE_HCLK);
- 221              		.loc 1 59 21 is_stmt 0 view .LVU54
- 222 0062 FFF7FEFF 		bl	HAL_RCC_GetHCLKFreq
- 223              	.LVL9:
-  59:Core/Src/main.c **** 	HAL_SYSTICK_CLKSourceConfig(SYSTICK_CLKSOURCE_HCLK);
- 224              		.loc 1 59 2 discriminator 1 view .LVU55
- 225 0066 4FF47A77 		mov	r7, #1000
- 226 006a B0FBF7F0 		udiv	r0, r0, r7
- 227 006e FFF7FEFF 		bl	HAL_SYSTICK_Config
- 228              	.LVL10:
-  60:Core/Src/main.c **** 	UART2_Init();
- 229              		.loc 1 60 2 is_stmt 1 view .LVU56
- 230 0072 0420     		movs	r0, #4
- 231 0074 FFF7FEFF 		bl	HAL_SYSTICK_CLKSourceConfig
- 232              	.LVL11:
+ 455 00a8 82B2     		uxth	r2, r0
+ 456 00aa 2146     		mov	r1, r4
+ 457 00ac 3046     		mov	r0, r6
+ 458 00ae FFF7FEFF 		bl	HAL_UART_Transmit
+ 459              	.LVL28:
+  56:Core/Src/main.c **** 	sprintf(msg, "PCLK2 : %luHz\r\n", HAL_RCC_GetPCLK2Freq());
+ 460              		.loc 1 56 2 is_stmt 1 view .LVU131
+ 461 00b2 3A46     		mov	r2, r7
+ 462 00b4 2946     		mov	r1, r5
+ 463 00b6 2046     		mov	r0, r4
+ 464 00b8 FFF7FEFF 		bl	memset
+ 465              	.LVL29:
+  57:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);  
+ 466              		.loc 1 57 2 view .LVU132
+ 467 00bc FFF7FEFF 		bl	HAL_RCC_GetPCLK2Freq
+ 468              	.LVL30:
+ 469 00c0 0246     		mov	r2, r0
+  57:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);  
+ 470              		.loc 1 57 2 is_stmt 0 discriminator 1 view .LVU133
+ 471 00c2 0D49     		ldr	r1, .L24+20
+ 472 00c4 2046     		mov	r0, r4
+ 473 00c6 FFF7FEFF 		bl	sprintf
+ 474              	.LVL31:
+  58:Core/Src/main.c **** 
+ 475              		.loc 1 58 2 is_stmt 1 view .LVU134
+  58:Core/Src/main.c **** 
+ 476              		.loc 1 58 44 is_stmt 0 view .LVU135
+ 477 00ca 2046     		mov	r0, r4
+ 478 00cc FFF7FEFF 		bl	strlen
+ 479              	.LVL32:
+  58:Core/Src/main.c **** 
+ 480              		.loc 1 58 2 discriminator 1 view .LVU136
+ 481 00d0 4FF0FF33 		mov	r3, #-1
+ 482 00d4 82B2     		uxth	r2, r0
+ 483 00d6 2146     		mov	r1, r4
+ 484 00d8 3046     		mov	r0, r6
+ 485 00da FFF7FEFF 		bl	HAL_UART_Transmit
+ 486              	.LVL33:
+  60:Core/Src/main.c **** }
+ 487              		.loc 1 60 2 is_stmt 1 view .LVU137
   61:Core/Src/main.c **** 
- 233              		.loc 1 61 2 view .LVU57
- 234 0078 FFF7FEFF 		bl	UART2_Init
- 235              	.LVL12:
-  63:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 236              		.loc 1 63 2 view .LVU58
- 237 007c 384C     		ldr	r4, .L14+4
- 238 007e 394B     		ldr	r3, .L14+8
- 239 0080 A446     		mov	ip, r4
- 240 0082 0FCB     		ldm	r3, {r0, r1, r2, r3}
- 241 0084 ACE80700 		stmia	ip!, {r0, r1, r2}
- 242 0088 8CF80030 		strb	r3, [ip]
-  64:Core/Src/main.c ****     HAL_Delay(1000);
- 243              		.loc 1 64 5 view .LVU59
-  64:Core/Src/main.c ****     HAL_Delay(1000);
- 244              		.loc 1 64 48 is_stmt 0 view .LVU60
- 245 008c 2046     		mov	r0, r4
- 246 008e FFF7FEFF 		bl	strlen
- 247              	.LVL13:
-  64:Core/Src/main.c ****     HAL_Delay(1000);
- 248              		.loc 1 64 5 discriminator 1 view .LVU61
- 249 0092 354D     		ldr	r5, .L14+12
- 250 0094 4FF0FF33 		mov	r3, #-1
- 251 0098 82B2     		uxth	r2, r0
- 252 009a 2146     		mov	r1, r4
- 253 009c 2846     		mov	r0, r5
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 9
+ 488              		.loc 1 61 1 is_stmt 0 view .LVU138
+ 489 00de 2846     		mov	r0, r5
+ 490 00e0 13B0     		add	sp, sp, #76
+ 491              	.LCFI7:
+ 492              		.cfi_def_cfa_offset 20
+ 493              		@ sp needed
+ 494 00e2 F0BD     		pop	{r4, r5, r6, r7, pc}
+ 495              	.L25:
+ 496              		.align	2
+ 497              	.L24:
+ 498 00e4 00000000 		.word	msg
+ 499 00e8 00000000 		.word	.LC0
+ 500 00ec 00000000 		.word	huart2
+ 501 00f0 14000000 		.word	.LC1
+ 502 00f4 24000000 		.word	.LC2
+ 503 00f8 34000000 		.word	.LC3
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 15
 
 
- 254 009e FFF7FEFF 		bl	HAL_UART_Transmit
- 255              	.LVL14:
-  65:Core/Src/main.c **** 
- 256              		.loc 1 65 5 is_stmt 1 view .LVU62
- 257 00a2 3846     		mov	r0, r7
- 258 00a4 FFF7FEFF 		bl	HAL_Delay
- 259              	.LVL15:
-  67:Core/Src/main.c **** 	sprintf(msg, "SYSCLK : %luHz\r\n", HAL_RCC_GetSysClockFreq());
- 260              		.loc 1 67 2 view .LVU63
- 261 00a8 6427     		movs	r7, #100
- 262 00aa 3A46     		mov	r2, r7
- 263 00ac 3146     		mov	r1, r6
- 264 00ae 2046     		mov	r0, r4
- 265 00b0 FFF7FEFF 		bl	memset
- 266              	.LVL16:
-  68:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 267              		.loc 1 68 2 view .LVU64
- 268 00b4 FFF7FEFF 		bl	HAL_RCC_GetSysClockFreq
- 269              	.LVL17:
- 270 00b8 0246     		mov	r2, r0
-  68:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 271              		.loc 1 68 2 is_stmt 0 discriminator 1 view .LVU65
- 272 00ba 2C49     		ldr	r1, .L14+16
- 273 00bc 2046     		mov	r0, r4
- 274 00be FFF7FEFF 		bl	sprintf
- 275              	.LVL18:
-  69:Core/Src/main.c **** 
- 276              		.loc 1 69 2 is_stmt 1 view .LVU66
-  69:Core/Src/main.c **** 
- 277              		.loc 1 69 44 is_stmt 0 view .LVU67
- 278 00c2 2046     		mov	r0, r4
- 279 00c4 FFF7FEFF 		bl	strlen
- 280              	.LVL19:
-  69:Core/Src/main.c **** 
- 281              		.loc 1 69 2 discriminator 1 view .LVU68
- 282 00c8 4FF0FF33 		mov	r3, #-1
- 283 00cc 82B2     		uxth	r2, r0
- 284 00ce 2146     		mov	r1, r4
- 285 00d0 2846     		mov	r0, r5
- 286 00d2 FFF7FEFF 		bl	HAL_UART_Transmit
- 287              	.LVL20:
-  71:Core/Src/main.c **** 	sprintf(msg, "HCLK : %luHz\r\n", HAL_RCC_GetHCLKFreq());
- 288              		.loc 1 71 2 is_stmt 1 view .LVU69
- 289 00d6 3A46     		mov	r2, r7
- 290 00d8 3146     		mov	r1, r6
- 291 00da 2046     		mov	r0, r4
- 292 00dc FFF7FEFF 		bl	memset
- 293              	.LVL21:
-  72:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
- 294              		.loc 1 72 2 view .LVU70
- 295 00e0 FFF7FEFF 		bl	HAL_RCC_GetHCLKFreq
- 296              	.LVL22:
- 297 00e4 0246     		mov	r2, r0
-  72:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
- 298              		.loc 1 72 2 is_stmt 0 discriminator 1 view .LVU71
- 299 00e6 2249     		ldr	r1, .L14+20
- 300 00e8 2046     		mov	r0, r4
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 10
+ 504              		.cfi_endproc
+ 505              	.LFE137:
+ 507              		.global	reception_complete
+ 508              		.section	.bss.reception_complete,"aw",%nobits
+ 511              	reception_complete:
+ 512 0000 00       		.space	1
+ 513              		.global	F_Latency
+ 514              		.section	.bss.F_Latency,"aw",%nobits
+ 517              	F_Latency:
+ 518 0000 00       		.space	1
+ 519              		.global	msg
+ 520              		.section	.bss.msg,"aw",%nobits
+ 521              		.align	2
+ 524              	msg:
+ 525 0000 00000000 		.space	100
+ 525      00000000 
+ 525      00000000 
+ 525      00000000 
+ 525      00000000 
+ 526              		.global	recv_data
+ 527              		.section	.bss.recv_data,"aw",%nobits
+ 530              	recv_data:
+ 531 0000 00       		.space	1
+ 532              		.global	count
+ 533              		.section	.bss.count,"aw",%nobits
+ 534              		.align	2
+ 537              	count:
+ 538 0000 00000000 		.space	4
+ 539              		.global	data_buffer
+ 540              		.section	.bss.data_buffer,"aw",%nobits
+ 541              		.align	2
+ 544              	data_buffer:
+ 545 0000 00000000 		.space	100
+ 545      00000000 
+ 545      00000000 
+ 545      00000000 
+ 545      00000000 
+ 546              		.global	user_data
+ 547              		.section	.rodata.str1.4,"aMS",%progbits,1
+ 548              		.align	2
+ 549              	.LC4:
+ 550 0000 54686520 		.ascii	"The application is running\015\012\000"
+ 550      6170706C 
+ 550      69636174 
+ 550      696F6E20 
+ 550      69732072 
+ 551              		.section	.data.user_data,"aw"
+ 552              		.align	2
+ 555              	user_data:
+ 556 0000 00000000 		.word	.LC4
+ 557              		.global	huart2
+ 558              		.section	.bss.huart2,"aw",%nobits
+ 559              		.align	2
+ 562              	huart2:
+ 563 0000 00000000 		.space	72
+ 563      00000000 
+ 563      00000000 
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 16
 
 
- 301 00ea FFF7FEFF 		bl	sprintf
- 302              	.LVL23:
-  73:Core/Src/main.c **** 
- 303              		.loc 1 73 2 is_stmt 1 view .LVU72
-  73:Core/Src/main.c **** 
- 304              		.loc 1 73 44 is_stmt 0 view .LVU73
- 305 00ee 2046     		mov	r0, r4
- 306 00f0 FFF7FEFF 		bl	strlen
- 307              	.LVL24:
-  73:Core/Src/main.c **** 
- 308              		.loc 1 73 2 discriminator 1 view .LVU74
- 309 00f4 4FF0FF33 		mov	r3, #-1
- 310 00f8 82B2     		uxth	r2, r0
- 311 00fa 2146     		mov	r1, r4
- 312 00fc 2846     		mov	r0, r5
- 313 00fe FFF7FEFF 		bl	HAL_UART_Transmit
- 314              	.LVL25:
-  75:Core/Src/main.c **** 	sprintf(msg, "PCLK1 : %luHz\r\n", HAL_RCC_GetPCLK1Freq());
- 315              		.loc 1 75 2 is_stmt 1 view .LVU75
- 316 0102 3A46     		mov	r2, r7
- 317 0104 3146     		mov	r1, r6
- 318 0106 2046     		mov	r0, r4
- 319 0108 FFF7FEFF 		bl	memset
- 320              	.LVL26:
-  76:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
- 321              		.loc 1 76 2 view .LVU76
- 322 010c FFF7FEFF 		bl	HAL_RCC_GetPCLK1Freq
- 323              	.LVL27:
- 324 0110 0246     		mov	r2, r0
-  76:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY); 
- 325              		.loc 1 76 2 is_stmt 0 discriminator 1 view .LVU77
- 326 0112 1849     		ldr	r1, .L14+24
- 327 0114 2046     		mov	r0, r4
- 328 0116 FFF7FEFF 		bl	sprintf
- 329              	.LVL28:
-  77:Core/Src/main.c **** 
- 330              		.loc 1 77 2 is_stmt 1 view .LVU78
-  77:Core/Src/main.c **** 
- 331              		.loc 1 77 44 is_stmt 0 view .LVU79
- 332 011a 2046     		mov	r0, r4
- 333 011c FFF7FEFF 		bl	strlen
- 334              	.LVL29:
-  77:Core/Src/main.c **** 
- 335              		.loc 1 77 2 discriminator 1 view .LVU80
- 336 0120 4FF0FF33 		mov	r3, #-1
- 337 0124 82B2     		uxth	r2, r0
- 338 0126 2146     		mov	r1, r4
- 339 0128 2846     		mov	r0, r5
- 340 012a FFF7FEFF 		bl	HAL_UART_Transmit
- 341              	.LVL30:
-  79:Core/Src/main.c **** 	sprintf(msg, "PCLK2 : %luHz\r\n", HAL_RCC_GetPCLK2Freq());
- 342              		.loc 1 79 2 is_stmt 1 view .LVU81
- 343 012e 3A46     		mov	r2, r7
- 344 0130 3146     		mov	r1, r6
- 345 0132 2046     		mov	r0, r4
- 346 0134 FFF7FEFF 		bl	memset
- 347              	.LVL31:
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 11
-
-
-  80:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);  
- 348              		.loc 1 80 2 view .LVU82
- 349 0138 FFF7FEFF 		bl	HAL_RCC_GetPCLK2Freq
- 350              	.LVL32:
- 351 013c 0246     		mov	r2, r0
-  80:Core/Src/main.c **** 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);  
- 352              		.loc 1 80 2 is_stmt 0 discriminator 1 view .LVU83
- 353 013e 0E49     		ldr	r1, .L14+28
- 354 0140 2046     		mov	r0, r4
- 355 0142 FFF7FEFF 		bl	sprintf
- 356              	.LVL33:
-  81:Core/Src/main.c **** 
- 357              		.loc 1 81 2 is_stmt 1 view .LVU84
-  81:Core/Src/main.c **** 
- 358              		.loc 1 81 44 is_stmt 0 view .LVU85
- 359 0146 2046     		mov	r0, r4
- 360 0148 FFF7FEFF 		bl	strlen
- 361              	.LVL34:
-  81:Core/Src/main.c **** 
- 362              		.loc 1 81 2 discriminator 1 view .LVU86
- 363 014c 4FF0FF33 		mov	r3, #-1
- 364 0150 82B2     		uxth	r2, r0
- 365 0152 2146     		mov	r1, r4
- 366 0154 2846     		mov	r0, r5
- 367 0156 FFF7FEFF 		bl	HAL_UART_Transmit
- 368              	.LVL35:
- 369              	.L12:
-  84:Core/Src/main.c **** 	// uint8_t rcv_data;
- 370              		.loc 1 84 2 is_stmt 1 view .LVU87
-  84:Core/Src/main.c **** 	// uint8_t rcv_data;
- 371              		.loc 1 84 7 view .LVU88
- 372 015a FEE7     		b	.L12
- 373              	.L15:
- 374              		.align	2
- 375              	.L14:
- 376 015c 00004742 		.word	1111949312
- 377 0160 00000000 		.word	msg
- 378 0164 00000000 		.word	.LC0
- 379 0168 00000000 		.word	huart2
- 380 016c 10000000 		.word	.LC1
- 381 0170 24000000 		.word	.LC2
- 382 0174 34000000 		.word	.LC3
- 383 0178 44000000 		.word	.LC4
- 384              		.cfi_endproc
- 385              	.LFE137:
- 387              		.global	reception_complete
- 388              		.section	.bss.reception_complete,"aw",%nobits
- 391              	reception_complete:
- 392 0000 00       		.space	1
- 393              		.global	msg
- 394              		.section	.bss.msg,"aw",%nobits
- 395              		.align	2
- 398              	msg:
- 399 0000 00000000 		.space	100
- 399      00000000 
- 399      00000000 
- 399      00000000 
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 12
-
-
- 399      00000000 
- 400              		.global	recv_data
- 401              		.section	.bss.recv_data,"aw",%nobits
- 404              	recv_data:
- 405 0000 00       		.space	1
- 406              		.global	count
- 407              		.section	.bss.count,"aw",%nobits
- 408              		.align	2
- 411              	count:
- 412 0000 00000000 		.space	4
- 413              		.global	data_buffer
- 414              		.section	.bss.data_buffer,"aw",%nobits
- 415              		.align	2
- 418              	data_buffer:
- 419 0000 00000000 		.space	100
- 419      00000000 
- 419      00000000 
- 419      00000000 
- 419      00000000 
- 420              		.global	user_data
- 421              		.section	.rodata.str1.4,"aMS",%progbits,1
- 422              		.align	2
- 423              	.LC5:
- 424 0000 54686520 		.ascii	"The application is running\015\012\000"
- 424      6170706C 
- 424      69636174 
- 424      696F6E20 
- 424      69732072 
- 425              		.section	.data.user_data,"aw"
- 426              		.align	2
- 429              	user_data:
- 430 0000 00000000 		.word	.LC5
- 431              		.global	huart2
- 432              		.section	.bss.huart2,"aw",%nobits
- 433              		.align	2
- 436              	huart2:
- 437 0000 00000000 		.space	72
- 437      00000000 
- 437      00000000 
- 437      00000000 
- 437      00000000 
- 438              		.text
- 439              	.Letext0:
- 440              		.file 2 "/Applications/ArmGNUToolchain/14.2.rel1/arm-none-eabi/arm-none-eabi/include/machine/_defa
- 441              		.file 3 "/Applications/ArmGNUToolchain/14.2.rel1/arm-none-eabi/arm-none-eabi/include/sys/_stdint.h
- 442              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
- 443              		.file 5 "/Applications/ArmGNUToolchain/14.2.rel1/arm-none-eabi/lib/gcc/arm-none-eabi/14.2.1/includ
- 444              		.file 6 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h"
- 445              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
- 446              		.file 8 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc_ex.h"
- 447              		.file 9 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h"
- 448              		.file 10 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
- 449              		.file 11 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h"
- 450              		.file 12 "/Applications/ArmGNUToolchain/14.2.rel1/arm-none-eabi/arm-none-eabi/include/string.h"
- 451              		.file 13 "/Applications/ArmGNUToolchain/14.2.rel1/arm-none-eabi/arm-none-eabi/include/stdio.h"
- 452              		.file 14 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h"
- 453              		.file 15 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_cortex.h"
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 13
-
-
- 454              		.file 16 "<built-in>"
-ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s 			page 14
+ 563      00000000 
+ 563      00000000 
+ 564              		.text
+ 565              	.Letext0:
+ 566              		.file 2 "/Applications/ArmGNUToolchain/14.2.rel1/arm-none-eabi/arm-none-eabi/include/machine/_defa
+ 567              		.file 3 "/Applications/ArmGNUToolchain/14.2.rel1/arm-none-eabi/arm-none-eabi/include/sys/_stdint.h
+ 568              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 569              		.file 5 "/Applications/ArmGNUToolchain/14.2.rel1/arm-none-eabi/lib/gcc/arm-none-eabi/14.2.1/includ
+ 570              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 571              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc_ex.h"
+ 572              		.file 8 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h"
+ 573              		.file 9 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 574              		.file 10 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h"
+ 575              		.file 11 "/Applications/ArmGNUToolchain/14.2.rel1/arm-none-eabi/arm-none-eabi/include/string.h"
+ 576              		.file 12 "/Applications/ArmGNUToolchain/14.2.rel1/arm-none-eabi/arm-none-eabi/include/stdio.h"
+ 577              		.file 13 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h"
+ 578              		.file 14 "<built-in>"
+ARM GAS  /var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s 			page 17
 
 
 DEFINED SYMBOLS
                             *ABS*:00000000 main.c
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:21     .text.Error_handler:00000000 $t
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:27     .text.Error_handler:00000000 Error_handler
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:43     .text.UART2_Init:00000000 $t
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:49     .text.UART2_Init:00000000 UART2_Init
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:101    .text.UART2_Init:00000028 $d
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:436    .bss.huart2:00000000 huart2
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:107    .rodata.main.str1.4:00000000 $d
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:123    .text.main:00000000 $t
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:129    .text.main:00000000 main
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:376    .text.main:0000015c $d
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:398    .bss.msg:00000000 msg
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:391    .bss.reception_complete:00000000 reception_complete
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:392    .bss.reception_complete:00000000 $d
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:395    .bss.msg:00000000 $d
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:404    .bss.recv_data:00000000 recv_data
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:405    .bss.recv_data:00000000 $d
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:411    .bss.count:00000000 count
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:408    .bss.count:00000000 $d
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:418    .bss.data_buffer:00000000 data_buffer
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:415    .bss.data_buffer:00000000 $d
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:429    .data.user_data:00000000 user_data
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:422    .rodata.str1.4:00000000 $d
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:426    .data.user_data:00000000 $d
-/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cckbcWE7.s:433    .bss.huart2:00000000 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:21     .text.Error_handler:00000000 $t
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:27     .text.Error_handler:00000000 Error_handler
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:43     .text.SystemClock_Config:00000000 $t
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:49     .text.SystemClock_Config:00000000 SystemClock_Config
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:246    .text.SystemClock_Config:000000b8 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:517    .bss.F_Latency:00000000 F_Latency
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:251    .text.UART2_Init:00000000 $t
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:257    .text.UART2_Init:00000000 UART2_Init
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:309    .text.UART2_Init:00000028 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:562    .bss.huart2:00000000 huart2
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:315    .rodata.main.str1.4:00000000 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:328    .text.main:00000000 $t
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:334    .text.main:00000000 main
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:498    .text.main:000000e4 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:524    .bss.msg:00000000 msg
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:511    .bss.reception_complete:00000000 reception_complete
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:512    .bss.reception_complete:00000000 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:518    .bss.F_Latency:00000000 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:521    .bss.msg:00000000 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:530    .bss.recv_data:00000000 recv_data
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:531    .bss.recv_data:00000000 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:537    .bss.count:00000000 count
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:534    .bss.count:00000000 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:544    .bss.data_buffer:00000000 data_buffer
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:541    .bss.data_buffer:00000000 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:555    .data.user_data:00000000 user_data
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:548    .rodata.str1.4:00000000 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:552    .data.user_data:00000000 $d
+/var/folders/cw/yd42cdzd0yd5y__m68_66wjm0000gn/T//cc7hUyMF.s:559    .bss.huart2:00000000 $d
 
 UNDEFINED SYMBOLS
+HAL_RCC_OscConfig
+HAL_RCC_ClockConfig
 HAL_UART_Init
 HAL_Init
 memset
-HAL_RCC_OscConfig
-HAL_RCC_ClockConfig
-HAL_RCC_GetHCLKFreq
-HAL_SYSTICK_Config
-HAL_SYSTICK_CLKSourceConfig
-strlen
-HAL_UART_Transmit
-HAL_Delay
 HAL_RCC_GetSysClockFreq
 sprintf
+strlen
+HAL_UART_Transmit
+HAL_RCC_GetHCLKFreq
 HAL_RCC_GetPCLK1Freq
 HAL_RCC_GetPCLK2Freq

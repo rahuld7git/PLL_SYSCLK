@@ -8,9 +8,16 @@
 
 void UART2_Init(void);
 void Error_handler(void);
+void SystemClock_Config(uint8_t clock_freq);
 
 uint8_t convert_to_upper(uint8_t data);
 
+typedef enum
+{
+	SYS_CLOCK_FREQ_50_MHZ = 0,
+	SYS_CLOCK_FREQ_84_MHZ,
+	SYS_CLOCK_FREQ_120_MHZ
+} system_clock_freq_t;
 
 UART_HandleTypeDef huart2;
 
@@ -21,41 +28,18 @@ uint32_t count = 0;
 uint8_t recv_data;
 char msg[100];
 
+uint8_t F_Latency = 0;
+
 bool reception_complete = false;
 
 int main(void)
 {
 	HAL_Init();
+	SystemClock_Config(SYS_CLOCK_FREQ_120_MHZ);
 	UART2_Init();
 
 	RCC_OscInitTypeDef osc_init = {0};
 	RCC_ClkInitTypeDef clk_init = {0};
-
-	osc_init.OscillatorType = RCC_OSCILLATORTYPE_HSE;
-	osc_init.HSEState = RCC_CR_HSEON;
-	// osc_init.HSIState = RCC_HSI_OFF;
-
-	if (HAL_OK != HAL_RCC_OscConfig(&osc_init))
-	{
-		Error_handler();
-	}
-
-	clk_init.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
-	clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_HSE;
-	clk_init.AHBCLKDivider = RCC_SYSCLK_DIV2;
-	clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
-	clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
-
-	if (HAL_OK != HAL_RCC_ClockConfig(&clk_init, FLASH_ACR_LATENCY_0WS))
-	{
-		Error_handler();
-	}
-
-	__HAL_RCC_HSI_DISABLE();
-
-	HAL_SYSTICK_Config(HAL_RCC_GetHCLKFreq()/1000);
-	HAL_SYSTICK_CLKSourceConfig(SYSTICK_CLKSOURCE_HCLK);
-	UART2_Init();
 
 	memset(msg,0,sizeof(msg));
 	sprintf(msg, "SYSCLK : %luHz\r\n", HAL_RCC_GetSysClockFreq());
@@ -73,35 +57,78 @@ int main(void)
 	sprintf(msg, "PCLK2 : %luHz\r\n", HAL_RCC_GetPCLK2Freq());
 	HAL_UART_Transmit(&huart2,(uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);  
 
-
-	while(1) ;
-	// uint8_t rcv_data;
-	// uint8_t data_buffer[100];
-	// uint32_t count = 0;
-
-	// while(1)
-	// {
-	//     HAL_UART_Receive(&huart2, &rcv_data, 1, HAL_MAX_DELAY);
-
-	//     if ((rcv_data != '\r') && (rcv_data != '\n'))
-	//     {
-	//         if (count < sizeof(data_buffer) - 1U)
-	//         {
-	//             data_buffer[count++] = convert_to_upper(rcv_data);
-	//         }
-	//     }
-	//     else
-	//     {
-	//         uint8_t new_line[] = "\r\n";
-
-	//         data_buffer[count] = '\0';
-	//         HAL_UART_Transmit(&huart2, data_buffer, count, HAL_MAX_DELAY);
-	//         HAL_UART_Transmit(&huart2, new_line, sizeof(new_line) - 1U, HAL_MAX_DELAY);
-	//         count = 0;
-	//     }
-	// }
-
 	return 0;
+}
+
+void SystemClock_Config(uint8_t clock_freq)
+{
+	RCC_OscInitTypeDef osc_init;
+	RCC_ClkInitTypeDef clk_init;
+
+	osc_init.OscillatorType = RCC_OSCILLATORTYPE_HSI;
+	osc_init.HSIState = RCC_HSI_ON;
+	osc_init.HSICalibrationValue = 16;
+	osc_init.PLL.PLLState = RCC_PLL_ON;
+	osc_init.PLL.PLLSource = RCC_PLLSOURCE_HSI;
+
+	switch(clock_freq)
+	{
+		case SYS_CLOCK_FREQ_50_MHZ:
+			osc_init.PLL.PLLM = 16;
+			osc_init.PLL.PLLN = 100;
+			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+
+			clk_init.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+			clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
+			clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
+
+			F_Latency = FLASH_ACR_LATENCY_1WS;
+			break;
+
+		case SYS_CLOCK_FREQ_84_MHZ:
+			osc_init.PLL.PLLM = 16;
+			osc_init.PLL.PLLN = 168;
+			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+
+			clk_init.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+			clk_init.APB1CLKDivider = RCC_HCLK_DIV2;
+			clk_init.APB2CLKDivider = RCC_HCLK_DIV1;
+
+			F_Latency = FLASH_ACR_LATENCY_3WS;
+			break;
+
+		case SYS_CLOCK_FREQ_120_MHZ:
+			osc_init.PLL.PLLM = 16;
+			osc_init.PLL.PLLN = 240;
+			osc_init.PLL.PLLP = RCC_PLLP_DIV2;
+
+			clk_init.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+			clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+			clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+			clk_init.APB1CLKDivider = RCC_HCLK_DIV4;
+			clk_init.APB2CLKDivider = RCC_HCLK_DIV2;
+
+			F_Latency = FLASH_ACR_LATENCY_3WS;
+			break;
+
+		default:
+			return;
+	}
+
+	if (HAL_OK != HAL_RCC_OscConfig(&osc_init))
+	{
+		Error_handler();
+	}
+
+	if (HAL_OK != HAL_RCC_ClockConfig(&clk_init, F_Latency))
+	{
+		Error_handler();
+	}
+
 }
 
 void UART2_Init()
